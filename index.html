@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-time Face Swap</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 20px;
+    }
+
+    .sidebar {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 28px;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    h2 {
+      font-size: 18px;
+      color: #333;
+      margin: 20px 0 15px 0;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #667eea;
+    }
+
+    h2:first-child {
+      margin-top: 0;
+    }
+
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .option {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 6px;
+    }
+
+    input[type="checkbox"] {
+      margin-right: 8px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="file"],
+    select {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 10px 0;
+    }
+
+    .range-value {
+      text-align: right;
+      font-size: 12px;
+      color: #667eea;
+      font-weight: 600;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 10px;
+    }
+
+    #start {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    #start:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    #stop {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+    }
+
+    #stop:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+    }
+
+    .upload-btn {
+      background: #4caf50;
+      color: white;
+    }
+
+    .upload-btn:hover {
+      background: #45a049;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .media-container {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .media-box {
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    video,
+    audio {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .status-item {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .status-label {
+      font-size: 12px;
+      opacity: 0.9;
+      margin-bottom: 5px;
+    }
+
+    .status-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .stats-container {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 10px;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .stats-row:last-child {
+      border-bottom: none;
+    }
+
+    pre {
+      background: #f5f5f5;
+      padding: 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 11px;
+      max-height: 150px;
+    }
+
+    .alert {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      color: #856404;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      font-size: 13px;
+    }
+
+    .success {
+      background: #d4edda;
+      border-color: #c3e6cb;
+      color: #155724;
+    }
+
+    .error {
+      background: #f8d7da;
+      border-color: #f5c6cb;
+      color: #721c24;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 1200px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #667eea;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- Sidebar with all settings -->
+    <div class="sidebar">
+      <h2>Face Settings</h2>
+
+      <div class="section">
+        <div class="option">
+          <label for="source-face">Upload Source Face</label>
+          <input type="file" id="source-face" accept="image/*" />
+          <button class="upload-btn" onclick="uploadSourceFace()">
+            Upload Face
+          </button>
+        </div>
+
+        <div id="face-upload-status"></div>
+
+        <div class="option">
+          <label>
+            <input type="checkbox" id="face-enhancement" />
+            Enable Face Enhancement
+          </label>
+        </div>
+
+        <div class="option">
+          <label for="face-timeout">Face Processing Timeout (ms)</label>
+          <input type="number" id="face-timeout" value="30" min="10" max="100" step="5" />
+        </div>
+
+        <div class="option">
+          <label for="detection-skip">Detection Skip Frames</label>
+          <input type="range" id="detection-skip" min="1" max="10" value="3" step="1" />
+          <div class="range-value" id="detection-skip-value">3</div>
+        </div>
+
+        <div class="option">
+          <label for="downscale-factor">Downscale Factor</label>
+          <input type="range" id="downscale-factor" min="0.3" max="1.0" value="0.7" step="0.05" />
+          <div class="range-value" id="downscale-factor-value">0.70</div>
+        </div>
+      </div>
+
+      <h2>WebRTC Settings</h2>
+
+      <div class="section">
+        <div class="option">
+          <label>
+            <input id="use-datachannel" checked type="checkbox" />
+            Use DataChannel (Stats)
+          </label>
+        </div>
+
+        <div class="option">
+          <label>
+            <input id="use-audio" checked type="checkbox" />
+            Use Audio
+          </label>
+          <select id="audio-input">
+            <option value="" selected>Default device</option>
+          </select>
+        </div>
+
+        <div class="option">
+          <label>
+            <input id="use-video" checked type="checkbox" />
+            Use Video
+          </label>
+          <select id="video-input">
+            <option value="" selected>Default device</option>
+          </select>
+          <select id="video-resolution">
+            <option value="" selected>Default resolution</option>
+            <option value="640x480">640x480</option>
+            <option value="1280x720">1280x720</option>
+            <option value="1920x1080">1920x1080</option>
+          </select>
+        </div>
+
+        <div class="option">
+          <label>
+            <input id="use-stun" type="checkbox" />
+            Use STUN Server
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <button id="start" onclick="start()">Start Streaming</button>
+        <button id="stop" class="hidden" onclick="stop()">
+          Stop Streaming
+        </button>
+      </div>
+    </div>
+
+    <!-- Main content area -->
+    <div class="main-content">
+      <h1>🎭 Real-time Face Swap</h1>
+
+      <!-- Connection Status -->
+      <div class="card">
+        <h2>Connection Status</h2>
+        <div class="status-grid">
+          <div class="status-item">
+            <div class="status-label">ICE Gathering</div>
+            <div class="status-value" id="ice-gathering-state">-</div>
+          </div>
+          <div class="status-item">
+            <div class="status-label">ICE Connection</div>
+            <div class="status-value" id="ice-connection-state">-</div>
+          </div>
+          <div class="status-item">
+            <div class="status-label">Signaling</div>
+            <div class="status-value" id="signaling-state">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Media Display -->
+      <div class="card" id="media-card" style="display: none">
+        <h2>Live Stream</h2>
+        <div class="media-container">
+          <div class="media-box">
+            <video id="video" autoplay playsinline></video>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio (hidden but functional) -->
+      <audio id="audio" autoplay style="display: none;"></audio>
+
+      <!-- Performance Stats -->
+      <div class="card">
+        <h2>Performance Statistics</h2>
+        <div class="stats-container" id="stats-display">
+          <div class="stats-row">
+            <span>Waiting for connection...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Channel Log -->
+      <div class="card">
+        <h2>Data Channel Log</h2>
+        <pre id="data-channel">Waiting for connection...</pre>
+      </div>
+
+      <!-- SDP Info (collapsed by default) -->
+      <details class="card">
+        <summary style="cursor: pointer; font-weight: 600; margin-bottom: 15px">
+          SDP Information
+        </summary>
+        <h3 style="font-size: 14px; margin-top: 10px">Offer</h3>
+        <pre id="offer-sdp">-</pre>
+        <h3 style="font-size: 14px; margin-top: 10px">Answer</h3>
+        <pre id="answer-sdp">-</pre>
+      </details>
+    </div>
+  </div>
+
+  <script src="client.js"></script>
+</body>
+
+</html>
